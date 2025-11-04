@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "commonjs",
+    "rootDir": "./", // CAMBIO CLAVE: Ahora busca en el directorio actual (server/)
+    "outDir": "./dist",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "sourceMap": true // Recomendado para Node.js/Express para mejor debugging
+  },
+  // Incluimos todos los archivos .ts y de definición en el directorio actual
+  "include": [
+    "./**/*.ts",
+    "./**/*.d.ts"
+  ],
+  // Excluimos carpetas de la compilación
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}

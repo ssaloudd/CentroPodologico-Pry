@@ -1,0 +1,151 @@
+// Este es el archivo de tu esquema de Prisma.
+// Aprende más en https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql" // 1. Le decimos que usamos MySQL
+  url      = env("DATABASE_URL") // 2. Carga la URL del archivo .env
+}
+
+// =========================================================
+// 0. ENUMERACIÓN
+// Equivale a la tabla auxiliar o el tipo ENUM de MySQL
+// =========================================================
+enum EstadoEvento {
+  pendiente
+  completada
+  cancelada
+  noAsistio
+}
+
+enum Genero {
+  masculino
+  femenino
+  otro
+}
+
+// =========================================================
+// 1. MODELOS PRINCIPALES
+// =========================================================
+
+// Modelo `Podologas` (Completado con sus relaciones)
+model Podologas {
+  id_pod          Int        @id @default(autoincrement())
+  nombres_pod     String
+  apellidos_pod   String
+  cedula_pod      String     @unique
+  telefono_pod    String
+  direccion_pod   String
+  email_pod       String     @unique
+  fechaNac_pod    DateTime   @db.Date
+  genero_pod      Genero
+
+  // Relaciones (para consultas, citas y egresos que registra o atiende)
+  consultas       Consulta[]
+  citas           Cita[]
+  egresos         Egresos[]
+}
+
+// Modelo `Pacientes`
+model Pacientes {
+  id_pac          Int        @id @default(autoincrement())
+  nombres_pac     String
+  apellidos_pac   String
+  cedula_pac      String     @unique
+  telefono_pac    String     @unique
+  email_pac       String     @unique
+  fechaNac_pac    DateTime   @db.Date
+  genero_pac      Genero
+  direccion_pac   String
+
+  // Relaciones (consultas y citas que tiene el paciente)
+  consultas       Consulta[]
+  citas           Cita[]
+}
+
+// Modelo `Tratamientos`
+model Tratamientos {
+  id_tra            Int        @id @default(autoincrement())
+  nombre_tra        String
+  precioBase_tra    Decimal    @db.Decimal(10, 2)
+
+  // Relaciones (consultas que lo recomiendan y citas donde se realiza)
+  consultasRecomendadas Consulta[] @relation("TratamientoRecomendado")
+  citasRealizadas       Cita[]     @relation("TratamientoRealizado")
+}
+
+// =========================================================
+// 2. MODELOS DE EVENTOS
+// =========================================================
+
+// Modelo `Consulta`
+model Consulta {
+  id_con                Int           @id @default(autoincrement())
+  fechaHora_con         DateTime      @db.DateTime(0)
+  motivoConsulta_con    String?       @db.Text // String? permite campos opcionales/nulos
+  diagnostico_con       String?       @db.Text
+  notasAdicionales_con  String?       @db.Text
+  estado_con            EstadoEvento  @default(pendiente)
+  pagado_con            Boolean       @default(false)
+  cantidadPagada_con    Decimal       @default(0.00) @db.Decimal(10, 2)
+  precioSugerido_con    Decimal?      @db.Decimal(10, 2)
+  created_at            DateTime      @default(now()) @map("created_at")
+
+  // Claves Foráneas
+  id_pac                Int
+  id_pod                Int
+  id_tra_recomendado    Int? // ? indica que es opcional/nullable (0..1)
+
+  // Relaciones
+  paciente              Pacientes     @relation(fields: [id_pac], references: [id_pac])
+  podologa              Podologas     @relation(fields: [id_pod], references: [id_pod])
+  tratamientoRecomendado Tratamientos? @relation("TratamientoRecomendado", fields: [id_tra_recomendado], references: [id_tra])
+
+  // Relación con Citas (Consulta 0..1 -- 0..* Cita)
+  citasOrigen           Cita[]
+}
+
+// Modelo `Cita`
+model Cita {
+  id_cit                Int           @id @default(autoincrement())
+  fechaHora_cit         DateTime      @db.DateTime(0)
+  notasAdicionales_cit  String?       @db.Text
+  estado_cit            EstadoEvento  @default(pendiente)
+  precioAcordado_cit    Decimal       @db.Decimal(10, 2)
+  pagado_cit            Boolean       @default(false)
+  cantidadPagada_cit    Decimal       @default(0.00) @db.Decimal(10, 2)
+  created_at            DateTime      @default(now()) @map("created_at")
+
+  // Claves Foráneas
+  id_pac                Int
+  id_pod                Int
+  id_con                Int? // ? indica que es opcional/nullable (0..1)
+  id_tra                Int
+
+  // Relaciones
+  paciente              Pacientes     @relation(fields: [id_pac], references: [id_pac])
+  podologa              Podologas     @relation(fields: [id_pod], references: [id_pod])
+  consultaOrigen        Consulta?     @relation(fields: [id_con], references: [id_con]) // Consulta de origen (opcional)
+  tratamientoRealizado  Tratamientos  @relation("TratamientoRealizado", fields: [id_tra], references: [id_tra])
+}
+
+// =========================================================
+// 3. MODELOS FINANCIEROS
+// =========================================================
+
+// Modelo `Egresos`
+model Egresos {
+  id_egr                Int        @id @default(autoincrement())
+  monto_egr             Decimal    @db.Decimal(10, 2)
+  fecha_egr             DateTime   @db.DateTime(0)
+  motivo_egr            String     @db.VarChar(255)
+
+  // Clave Foránea
+  id_pod_registra       Int
+
+  // Relación
+  podologaRegistra      Podologas  @relation(fields: [id_pod_registra], references: [id_pod])
+}
