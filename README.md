@@ -79,3 +79,10 @@ Para usar la aplicación, asegúrate de que ambos servidores (backend y frontend
 - Gestión de Pacientes: http://localhost:3000/pacientes
 
 - API Base URL (para Postman): http://localhost:5000/api/
+
+
+
+## INTEGRANTES DEL PROYECTO
+- Salomé Alcocer
+- Andrea Cofre
+- Jason Ruiz
